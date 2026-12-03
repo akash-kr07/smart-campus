@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - Smart Campus Complaint System</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="student-dashboard-page" data-role="student">
+    <header class="navbar student-navbar">
+        <div class="student-navbar-content">
+            <div class="nav-brand">
+                <span class="brand-badge">SCMS</span>
+                <span>Smart Campus Student Portal</span>
+            </div>
+            <div class="nav-actions">
+                <span id="studentWelcome" class="welcome-text"><span class="student-avatar">S</span> Welcome, Student</span>
+                <div class="notification-center">
+                    <button type="button" id="notificationBell" class="notification-bell" aria-label="Notifications" aria-expanded="false" aria-controls="notificationPanel">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
+                        <span id="notificationUnreadCount" class="notification-count" hidden>0</span>
+                    </button>
+                    <section id="notificationPanel" class="notification-panel" aria-label="Notifications" hidden>
+                        <div class="notification-panel-heading">
+                            <h2>Notifications</h2>
+                            <button type="button" id="markAllNotificationsRead" class="notification-mark-all">Mark all as read</button>
+                        </div>
+                        <div id="notificationsList" class="notifications-list" aria-live="polite">
+                            <p class="notifications-empty">Loading notifications...</p>
+                        </div>
+                    </section>
+                </div>
+                <button type="button" id="logoutBtn" class="btn btn-outline btn-sm">Logout</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container student-dashboard">
+        <div id="alertBox" class="alert hidden"></div>
+
+        <section class="student-page-heading">
+            <div>
+                <span class="admin-eyebrow">YOUR STUDENT WORKSPACE</span>
+                <h1>Your campus, better connected.</h1>
+                <p>Share an issue with your campus team and follow every update here.</p>
+            </div>
+            <span class="student-secure-tag"><span class="status-indicator"></span> Your portal</span>
+        </section>
+
+        <section class="stats-grid">
+            <div class="stat-card student-stat-card">
+                <div class="stat-label">Total complaints</div>
+                <div id="statTotal" class="stat-value">0</div>
+                <div class="stat-note">Your campus reports</div>
+            </div>
+            <div class="stat-card student-stat-card stat-pending">
+                <div class="stat-label">Pending</div>
+                <div id="statPending" class="stat-value">0</div>
+                <div class="stat-note">Waiting for review</div>
+            </div>
+            <div class="stat-card student-stat-card stat-progress">
+                <div class="stat-label">In progress</div>
+                <div id="statInProgress" class="stat-value">0</div>
+                <div class="stat-note">Being worked on</div>
+            </div>
+            <div class="stat-card student-stat-card stat-resolved">
+                <div class="stat-label">Resolved</div>
+                <div id="statResolved" class="stat-value">0</div>
+                <div class="stat-note">Successfully addressed</div>
+            </div>
+        </section>
+
+        <section class="card student-form-card">
+            <div class="student-section-heading">
+                <span class="student-section-icon" aria-hidden="true">+</span>
+                <div>
+                    <h2>Report a campus issue</h2>
+                    <p>Tell us what needs attention. Your campus team will take it from here.</p>
+                </div>
+            </div>
+            <div class="student-complaint-layout">
+                <form id="complaintForm" class="student-complaint-form" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <label for="complaintTitle">What is the issue?</label>
+                        <input type="text" id="complaintTitle" name="title" class="form-control" placeholder="e.g., Projector not working in Lab 2" required>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="complaintDepartment">Department</label>
+                            <select id="complaintDepartment" name="department" class="form-control" required>
+                                <option value="">Loading departments...</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="complaintCategory">Category</label>
+                            <select id="complaintCategory" name="category" class="form-control" required>
+                                <option value="">Select Category</option>
+                                <option value="Infrastructure">Infrastructure</option>
+                                <option value="IT & Lab">IT & Lab</option>
+                                <option value="Hostel">Hostel</option>
+                                <option value="Cleanliness">Cleanliness</option>
+                                <option value="Academic / Admin">Academic / Admin</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="categorySuggestion" class="category-suggestion hidden" role="status" aria-live="polite">
+                        <div>
+                            <span class="category-suggestion-label">LOCAL ML SUGGESTION</span>
+                            <p id="categorySuggestionText">Analyzing your issue...</p>
+                        </div>
+                        <button type="button" id="applyCategorySuggestion" class="btn btn-outline btn-sm" disabled>Use suggestion</button>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="complaintDescription">Describe the issue</label>
+                        <textarea id="complaintDescription" name="description" rows="4" class="form-control" placeholder="Include where it happened and any details that can help..." required></textarea>
+                    </div>
+                    <p class="text-muted priority-note">The system assigns priority automatically from your report details.</p>
+
+                    <div class="form-group student-photo-field">
+                        <label for="problemPhoto">Attach a photo <span>(optional · JPG, PNG or WEBP · max 5 MB)</span></label>
+                        <input type="file" id="problemPhoto" name="problem_photo" class="form-control" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+                        <div id="photoSelection" class="student-photo-selection hidden" role="status" aria-live="polite">
+                            <span id="photoFileName" class="student-photo-name"></span>
+                            <button type="button" id="removeProblemPhoto" class="btn btn-outline btn-sm student-photo-remove">Remove image</button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary student-submit-btn">Submit report <span aria-hidden="true">→</span></button>
+                </form>
+
+                <aside class="complaint-guidance">
+                    <span class="guidance-kicker">A HELPFUL TIP</span>
+                    <h3>Help us resolve it sooner.</h3>
+                    <p>A few clear details help the right campus team take action.</p>
+                    <ul>
+                        <li><span>01</span> Mention the exact location</li>
+                        <li><span>02</span> Describe what is happening</li>
+                        <li><span>03</span> Add a photo if it helps</li>
+                    </ul>
+                    <div class="guidance-note"><span class="guidance-dot"></span> You can follow every update in My reports.</div>
+                </aside>
+            </div>
+        </section>
+
+        <section class="card student-reports-card">
+            <div class="student-section-heading student-reports-heading">
+                <div>
+                    <span class="analytics-eyebrow">YOUR ACTIVITY</span>
+                    <h2>My reports</h2>
+                    <p>See the latest status and updates from your campus team.</p>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Complaint & Photo</th>
+                            <th>Department</th>
+                            <th>Category</th>
+                            <th>Status</th>
+                            <th>Admin Remark</th>
+                            <th>Feedback</th>
+                            <th>Timeline</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentComplaintsBody">
+                        <tr>
+                            <td colspan="8" class="text-center">Loading complaints...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="js/api.js?v=2"></script>
+    <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+    <script src="js/notifications.js?v=5"></script>
+    <script src="js/student.js?v=2"></script>
+</body>
+</html>

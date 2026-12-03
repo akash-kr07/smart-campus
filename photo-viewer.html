@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complaint Photo - Smart Campus</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="photo-viewer-page">
+    <nav class="navbar photo-viewer-navbar">
+        <div class="nav-brand">
+            <span class="brand-badge">SCMS</span>
+            <span>Smart Campus Portal</span>
+        </div>
+        <a href="admin-dashboard.html" id="backToComplaints" class="btn btn-outline btn-sm">
+            <span aria-hidden="true">←</span> Back to complaints
+        </a>
+    </nav>
+
+    <main class="photo-viewer-container">
+        <section class="photo-viewer-card" aria-labelledby="photoViewerHeading">
+            <div class="photo-viewer-heading">
+                <h1 id="photoViewerHeading">Complaint photo</h1>
+                <p>Attached image for the selected report.</p>
+            </div>
+            <p id="photoViewerMessage" class="photo-viewer-message" role="status" hidden></p>
+            <div class="photo-viewer-frame">
+                <img id="complaintPhoto" alt="Attached complaint photo" hidden>
+            </div>
+        </section>
+    </main>
+
+    <script src="js/photo-viewer.js?v=2"></script>
+</body>
+</html>

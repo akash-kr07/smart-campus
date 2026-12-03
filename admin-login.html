@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - Smart Campus Complaint Management System</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="admin-login-page">
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="brand-badge">SCMS</span>
+            <span>Smart Campus <span class="nav-brand-muted">Complaint Management</span></span>
+        </div>
+        <div class="nav-actions">
+            <a href="index.html" class="btn btn-outline btn-sm">Portal Home</a>
+            <a href="student-login.html" class="btn btn-outline btn-sm">Student Login</a>
+        </div>
+    </nav>
+
+    <main class="scms-admin-layout">
+        <section class="scms-admin-info">
+            <span class="scms-tag"><span class="status-indicator"></span> ADMINISTRATION PORTAL</span>
+            <h1>Campus concerns,<br><span>resolved with clarity.</span></h1>
+            <p>
+                A single workspace to review student reports, coordinate with departments, and keep every resolution moving forward.
+            </p>
+            <ul>
+                <li>Review and prioritize reports from across campus</li>
+                <li>Track progress from submission to resolution</li>
+                <li>Share clear updates with students</li>
+            </ul>
+            <div class="admin-info-footer">
+                <span class="admin-info-mark">SC</span>
+                <span>Better campus service starts with being heard.</span>
+            </div>
+        </section>
+
+        <div class="scms-admin-card">
+            <div class="admin-card-icon" aria-hidden="true">A</div>
+            <span class="admin-card-kicker">WELCOME BACK</span>
+            <h2>Sign in to your account</h2>
+            <p class="scms-sub">Use your administrator credentials to continue.</p>
+
+            <div id="alertBox" class="alert hidden"></div>
+
+            <form id="adminLoginForm">
+                <div class="form-group">
+                    <label for="adminEmail">Admin ID or email</label>
+                    <input type="text" id="adminEmail" name="email" class="form-control" placeholder="12345 or name@campus.edu" autocomplete="username" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="adminPassword">Password</label>
+                    <input type="password" id="adminPassword" name="password" class="form-control" placeholder="Enter your password" autocomplete="current-password" required>
+                </div>
+
+                <button type="submit" id="adminLoginBtn" class="btn btn-primary btn-block">Sign in to dashboard <span aria-hidden="true">→</span></button>
+            </form>
+            <p class="admin-secure-note"><span aria-hidden="true">●</span> Secure access for authorized administrators</p>
+        </div>
+    </main>
+
+    <script src="js/api.js?v=2"></script>
+    <script src="js/auth.js?v=8"></script>
+</body>
+</html>

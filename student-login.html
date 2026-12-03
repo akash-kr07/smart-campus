@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Login - Smart Campus Portal</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="student-login-page">
+    <nav class="navbar student-auth-navbar">
+        <div class="nav-brand">
+            <span class="brand-badge">SCMS</span>
+            <span>Smart Campus <span class="nav-brand-muted">Student Portal</span></span>
+        </div>
+        <div class="nav-actions">
+            <a href="index.html" class="btn btn-outline btn-sm">Portal Home</a>
+            <a href="admin-login.html" class="btn btn-outline btn-sm">Admin Login</a>
+        </div>
+    </nav>
+
+    <main class="scms-admin-layout">
+        <section class="scms-admin-info">
+            <span class="scms-tag"><span class="status-indicator"></span> STUDENT PORTAL</span>
+            <h1>Campus starts<br><span>with your voice.</span></h1>
+            <p>
+                Share campus concerns, follow every update, and work with your campus team to make things better.
+            </p>
+            <ul>
+                <li>Report maintenance, safety, and service concerns</li>
+                <li>Track each report from submission to resolution</li>
+                <li>Get clear updates from campus administration</li>
+            </ul>
+            <div class="admin-info-footer">
+                <span class="admin-info-mark">SC</span>
+                <span>Your voice helps make campus better.</span>
+            </div>
+        </section>
+
+        <section class="scms-admin-card auth-card" aria-labelledby="studentLoginHeading">
+            <div class="admin-card-icon" aria-hidden="true">S</div>
+            <span class="admin-card-kicker">STUDENT ACCESS</span>
+            <h2 id="studentLoginHeading">Sign in to your account</h2>
+            <p class="scms-sub">Sign in or create an account to report campus issues.</p>
+
+            <div class="auth-tabs" role="group" aria-label="Student account options">
+                <button type="button" id="tabLoginBtn" class="auth-tab-btn active" aria-pressed="true">Student Login</button>
+                <button type="button" id="tabRegisterBtn" class="auth-tab-btn" aria-pressed="false">Create Account</button>
+            </div>
+
+            <div id="studentAlertBox" class="alert hidden" role="status" aria-live="polite"></div>
+
+            <form id="loginForm" novalidate>
+                <div class="form-group">
+                    <label for="loginEmail">Email Address</label>
+                    <input type="email" id="loginEmail" name="email" class="form-control" placeholder="you@campus.edu" autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" name="password" class="form-control" placeholder="Enter your password" autocomplete="current-password">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block student-auth-submit">Sign in to student portal <span aria-hidden="true">→</span></button>
+            </form>
+
+            <form id="registerForm" class="hidden" novalidate>
+                <div class="form-group">
+                    <label for="regFullName">Full Name</label>
+                    <input type="text" id="regFullName" name="full_name" class="form-control" placeholder="Enter your full name" autocomplete="name">
+                </div>
+                <div class="form-group">
+                    <label for="regEmail">Email Address</label>
+                    <input type="email" id="regEmail" name="email" class="form-control" placeholder="you@campus.edu" autocomplete="email">
+                </div>
+                <div class="form-group">
+                    <label for="regEnrollment">Enrollment Number</label>
+                    <input type="text" id="regEnrollment" name="enrollment_no" class="form-control" placeholder="e.g. BCA2024001" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="regDepartment">Department</label>
+                    <input type="text" id="regDepartment" name="department" class="form-control" placeholder="e.g. BCA" autocomplete="organization">
+                </div>
+                <div class="form-group">
+                    <label for="regPassword">Password</label>
+                    <input type="password" id="regPassword" name="password" class="form-control" placeholder="Create a password" autocomplete="new-password">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block student-auth-submit">Create Student Account</button>
+            </form>
+            <p class="student-auth-secure"><span aria-hidden="true">●</span> Secure access for students</p>
+        </section>
+    </main>
+
+    <script src="js/api.js?v=2"></script>
+    <script src="js/student-auth.js?v=2"></script>
+</body>
+</html>

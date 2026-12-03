@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: smart-campus
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --worker-class gthread --workers 1 --threads 100 --bind 0.0.0.0:$PORT app:app
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATABASE_URL
+        fromDatabase:
+          name: smart-campus-db
+          property: connectionString
+      - key: SCMS_SOCKET_ALLOWED_ORIGINS
+        sync: false
+      - key: SCMS_INITIAL_ADMIN_ID
+        sync: false
+      - key: SCMS_INITIAL_ADMIN_PASSWORD
+        sync: false
+
+databases:
+  - name: smart-campus-db
+    plan: free
+    databaseName: smart_campus_portal
+    user: smart_campus_user

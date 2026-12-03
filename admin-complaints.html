@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complaint Dashboard - Smart Campus</title>
+    <link rel="stylesheet" href="css/style.css?v=10">
+</head>
+<body class="admin-dashboard-page admin-complaints-page" data-role="admin">
+    <div class="admin-app-shell">
+        <aside class="admin-sidebar">
+            <a class="admin-sidebar-brand" href="admin-dashboard.html" aria-label="Smart Campus admin home">
+                <span class="admin-brand-mark" aria-hidden="true">SC</span>
+                <span class="admin-brand-copy">
+                    <strong>Smart Campus</strong>
+                    <small>ADMIN CONSOLE</small>
+                </span>
+            </a>
+            <span class="admin-sidebar-label">WORKSPACE</span>
+            <nav class="admin-side-nav" aria-label="Admin workspace pages">
+                <a class="admin-side-link" href="admin-dashboard.html">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"></rect><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"></rect><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"></rect><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"></rect></svg>
+                    <span>Overview</span>
+                </a>
+                <a class="admin-side-link active" href="admin-complaints.html" aria-current="page">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h10a2 2 0 0 1 2 2v13H5v-13a2 2 0 0 1 2-2Z"></path><path d="M9 8.5h6M9 12.5h6M9 16.5h3"></path></svg>
+                    <span>Complaint dashboard</span>
+                </a>
+                <a class="admin-side-link" href="admin-analytics.html">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V12M10 19.5V5M16 19.5V9M22 19.5V3.5"></path></svg>
+                    <span>Analytics</span>
+                </a>
+            </nav>
+            <div class="admin-sidebar-bottom">
+                <div class="admin-system-status">
+                    <span class="admin-system-dot" aria-hidden="true"></span>
+                    <span><strong>Campus workspace</strong><small>Complaint queue and analytics</small></span>
+                </div>
+                <a class="admin-portal-link" href="index.html">Back to portal <span aria-hidden="true">→</span></a>
+            </div>
+        </aside>
+
+        <div class="admin-workspace">
+            <header class="admin-topbar">
+                <div class="admin-topbar-title">
+                    <span>SMART CAMPUS <span aria-hidden="true">/</span> ADMIN</span>
+                    <strong>Campus operations</strong>
+                </div>
+                <div class="admin-topbar-actions">
+                    <div class="notification-center">
+                        <button type="button" id="notificationBell" class="notification-bell" aria-label="Notifications" aria-expanded="false" aria-controls="notificationPanel">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
+                            <span id="notificationUnreadCount" class="notification-count" hidden>0</span>
+                        </button>
+                        <section id="notificationPanel" class="notification-panel" aria-label="Notifications" hidden>
+                            <div class="notification-panel-heading">
+                                <h2>Notifications</h2>
+                                <button type="button" id="markAllNotificationsRead" class="notification-mark-all">Mark all as read</button>
+                            </div>
+                            <div id="notificationsList" class="notifications-list" aria-live="polite">
+                                <p class="notifications-empty">Loading notifications...</p>
+                            </div>
+                        </section>
+                    </div>
+                    <div class="admin-user-chip">
+                        <span class="admin-user-avatar" aria-hidden="true">A</span>
+                        <span><strong>Administrator</strong><small>Campus admin</small></span>
+                    </div>
+                    <button type="button" id="adminLogoutBtn" class="btn btn-outline btn-sm admin-logout-btn">Logout</button>
+                </div>
+            </header>
+
+            <main class="admin-dashboard admin-main">
+                <div id="alertBox" class="alert hidden" role="status" aria-live="polite"></div>
+                <section class="admin-page-heading">
+                    <div>
+                        <span class="admin-eyebrow">CAMPUS OPERATIONS</span>
+                        <h1>Complaint dashboard</h1>
+                        <p>Review reports, manage follow-ups, and keep campus services on track.</p>
+                    </div>
+                    <div class="admin-heading-actions">
+                        <span class="admin-live-tag"><span class="status-indicator"></span> Complaint queue</span>
+                        <button type="button" id="refreshComplaintsBtn" class="admin-refresh-btn">
+                            <svg class="admin-refresh-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5"></path><path d="M19 12a7 7 0 1 1-2-5l3 5"></path></svg>
+                            <span id="refreshComplaintsLabel">Refresh</span>
+                        </button>
+                    </div>
+                </section>
+
+                <section class="card admin-complaints-card">
+                    <div class="admin-table-heading">
+                        <div>
+                            <span class="analytics-eyebrow">PRIORITY QUEUE</span>
+                            <h2>All campus complaints</h2>
+                            <p>Urgent reports appear first. Review each issue and update its status.</p>
+                        </div>
+                        <span class="admin-count-label" id="complaintCount">Loading reports...</span>
+                    </div>
+                    <div class="admin-filter-row">
+                        <label class="admin-filter-control">
+                            <span>Category</span>
+                            <select id="categoryFilter" class="form-control">
+                                <option value="all">All categories</option>
+                            </select>
+                        </label>
+                        <label class="admin-filter-control">
+                            <span>Status</span>
+                            <select id="statusFilter" class="form-control">
+                                <option value="all">All statuses</option>
+                                <option value="Pending">Pending</option>
+                                <option value="Reviewed">Reviewed</option>
+                                <option value="Assigned">Assigned</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Resolved">Resolved</option>
+                                <option value="Rejected">Rejected</option>
+                            </select>
+                        </label>
+                        <label class="admin-filter-control admin-search-control">
+                            <span>Search complaints</span>
+                            <input type="search" id="searchInput" class="form-control" placeholder="Search title, student, department...">
+                        </label>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Student</th>
+                                    <th>Complaint &amp; Photo</th>
+                                    <th>Department</th>
+                                    <th>Priority</th>
+                                    <th>Status</th>
+                                    <th>Update status</th>
+                                    <th>Remark &amp; action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminComplaintsBody">
+                                <tr><td colspan="8" class="text-center">Loading complaints...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </main>
+            <footer class="admin-footer">Smart Campus Complaint Management <span>•</span> Local campus operations</footer>
+        </div>
+    </div>
+
+    <script src="js/api.js?v=2"></script>
+    <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+    <script src="js/notifications.js?v=6"></script>
+    <script src="js/admin.js?v=11"></script>
+</body>
+</html>
