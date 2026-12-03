@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: akash-campus-pro
+    name: campus-pro
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
