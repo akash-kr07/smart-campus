@@ -16,9 +16,9 @@ services:
       - key: SCMS_SOCKET_ALLOWED_ORIGINS
         sync: false
       - key: SCMS_INITIAL_ADMIN_ID
-      value: akash123
-    - key: SCMS_INITIAL_ADMIN_PASSWORD
-      value: "Akash@12345Ak"
+        value: akash123
+      - key: SCMS_INITIAL_ADMIN_PASSWORD
+        value: "Akash@12345Ak"
 
 databases:
   - name: smart-campus-db
