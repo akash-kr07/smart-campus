@@ -16,18 +16,8 @@ services:
       - key: SCMS_SOCKET_ALLOWED_ORIGINS
         sync: false
       - key: SCMS_INITIAL_ADMIN_ID
-        value: akash123
+        sync: false
       - key: SCMS_INITIAL_ADMIN_PASSWORD
-        value: "Akash@12345Ak"
-      - key: SCMS_PUBLIC_URL
-        sync: false
-      - key: SCMS_SMTP_HOST
-        sync: false
-      - key: SCMS_SMTP_PORT
-        value: "587"
-      - key: SCMS_SMTP_USERNAME
-        sync: false
-      - key: SCMS_SMTP_PASSWORD
         sync: false
 
 databases:

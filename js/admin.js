@@ -5,6 +5,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const searchInput = document.getElementById("searchInput");
     const adminComplaintsBody = document.getElementById("adminComplaintsBody");
     const refreshComplaintsBtn = document.getElementById("refreshComplaintsBtn");
+    const adminStudentPasswordResetForm = document.getElementById("adminStudentPasswordResetForm");
+    const adminChangePasswordForm = document.getElementById("adminChangePasswordForm");
 
     let allComplaints = [];
     let departmentChart = null;
@@ -377,6 +379,70 @@ document.addEventListener("DOMContentLoaded", () => {
                 showAlert(error.message || "Could not log out. Please try again.");
                 logoutBtn.disabled = false;
                 logoutBtn.textContent = originalButtonText;
+            }
+        });
+    }
+
+    if (adminStudentPasswordResetForm) {
+        adminStudentPasswordResetForm.addEventListener("submit", async event => {
+            event.preventDefault();
+            const button = adminStudentPasswordResetForm.querySelector("button[type='submit']");
+            const originalText = button.textContent;
+            button.disabled = true;
+            button.textContent = "Setting password...";
+            try {
+                const response = await fetch(scApiUrl("admin/reset-student-password"), {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    credentials: "include",
+                    body: JSON.stringify({
+                        identifier: document.getElementById("resetStudentIdentifier").value.trim(),
+                        password: document.getElementById("resetStudentPassword").value
+                    })
+                });
+                const data = await response.json();
+                if (!response.ok || data.status !== "success") {
+                    throw new Error(data.message || "Could not reset the student password.");
+                }
+                showAlert(data.message, "success");
+                adminStudentPasswordResetForm.reset();
+            } catch (error) {
+                showAlert(error.message || "Could not reset the student password.");
+            } finally {
+                button.disabled = false;
+                button.textContent = originalText;
+            }
+        });
+    }
+
+    if (adminChangePasswordForm) {
+        adminChangePasswordForm.addEventListener("submit", async event => {
+            event.preventDefault();
+            const button = adminChangePasswordForm.querySelector("button[type='submit']");
+            const originalText = button.textContent;
+            button.disabled = true;
+            button.textContent = "Changing password...";
+            try {
+                const response = await fetch(scApiUrl("change-password"), {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    credentials: "include",
+                    body: JSON.stringify({
+                        current_password: document.getElementById("currentAdminPassword").value,
+                        new_password: document.getElementById("newAdminPassword").value
+                    })
+                });
+                const data = await response.json();
+                if (!response.ok || data.status !== "success") {
+                    throw new Error(data.message || "Could not change your password.");
+                }
+                showAlert(data.message, "success");
+                adminChangePasswordForm.reset();
+            } catch (error) {
+                showAlert(error.message || "Could not change your password.");
+            } finally {
+                button.disabled = false;
+                button.textContent = originalText;
             }
         });
     }

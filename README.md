@@ -32,8 +32,7 @@ The root `render.yaml` is a Render Blueprint for the Flask web service and a man
 1. Push the project to GitHub and select **New + → Blueprint** in Render.
 2. Connect the repository and apply the Blueprint. Render supplies the PostgreSQL `DATABASE_URL`; the app creates its tables on startup. Before the first successful deploy, add `SCMS_INITIAL_ADMIN_ID` and `SCMS_INITIAL_ADMIN_PASSWORD` in the service's Environment settings (the password must be at least 12 characters). These private values are intentionally not stored in Git.
 3. After the service URL is assigned, set `SCMS_SOCKET_ALLOWED_ORIGINS` to its origin (for example, `https://your-service.onrender.com`). Add custom domains as comma-separated origins.
-4. Configure password-reset email in the Render service Environment settings: set `SCMS_PUBLIC_URL` to the HTTPS site URL, plus `SCMS_SMTP_HOST`, `SCMS_SMTP_PORT`, `SCMS_SMTP_USERNAME`, `SCMS_SMTP_PASSWORD`, and optionally `SCMS_MAIL_FROM`. Use an SMTP provider's credentials; do not put them in Git. Port `587` uses STARTTLS and port `465` uses implicit TLS.
-5. Open `/api/health` and verify the response reports `"database":"postgresql"`. Then test registration, login, and password reset.
+4. Open `/api/health` and verify the response reports `"database":"postgresql"`. Then test registration, login, and the admin-controlled password reset flow.
 
 The Render service uses Gunicorn and the `PORT` provided by Render. Local runs without `DATABASE_URL` continue to use XAMPP MySQL. Never commit database credentials.
 
@@ -42,7 +41,7 @@ The app imports `data/store.sqlite3` once if that file is present on the deploye
 ## Features and implementation
 
 - **Flask REST API:** The existing registration, login, complaint, timeline, photo, notification, feedback, and status-update API contracts are served by `app.py`.
-- **Password recovery:** Students and admins can request a one-time email link that expires after 15 minutes. Resetting a password invalidates existing sessions; SMTP settings must be configured for email delivery.
+- **Password recovery:** Students can request help with their registered email or enrollment ID. Admins receive an in-app notification and, after verifying the student's identity, can set a temporary password from the overview page. Student password resets invalidate existing sessions. Admins can change their own password after confirming the current password; temporary passwords should be shared through a verified channel.
 - **Database:** Account and complaint records, timelines, sessions, notifications, and feedback use MySQL locally or PostgreSQL on Render, with foreign keys and transactions. The SQLite file remains as a backup/source for the one-time import.
 - **Live notifications:** Flask-SocketIO pushes notification refresh events to the affected student's or admin's open sessions. The existing 10-second polling remains as a fallback if the Socket.IO client cannot load.
 - **Admin workspace pages:** Overview, Complaint dashboard, and Analytics open as separate pages with the same admin navigation and session.

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Workspace Overview - Smart Campus</title>
-    <link rel="stylesheet" href="css/style.css?v=10">
+    <link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body class="admin-dashboard-page admin-overview-page" data-role="admin">
     <div class="admin-app-shell">
@@ -140,6 +140,48 @@
                         <span class="admin-overview-shortcut-arrow" aria-hidden="true">→</span>
                     </a>
                 </section>
+
+                <section id="password-reset" class="admin-password-reset-card" aria-labelledby="passwordResetHeading">
+                    <div class="admin-password-reset-heading">
+                        <div>
+                            <span class="admin-eyebrow">ACCOUNT SUPPORT</span>
+                            <h2 id="passwordResetHeading">Reset a student password</h2>
+                            <p>Verify the student's identity before setting a temporary password, then share it through a trusted channel.</p>
+                        </div>
+                    </div>
+                    <form id="adminStudentPasswordResetForm" class="admin-password-reset-form" novalidate>
+                        <div class="form-group">
+                            <label for="resetStudentIdentifier">Student's registered email or enrollment ID</label>
+                            <input type="text" id="resetStudentIdentifier" class="form-control" autocomplete="off" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="resetStudentPassword">Temporary password</label>
+                            <input type="password" id="resetStudentPassword" class="form-control" minlength="8" maxlength="256" autocomplete="new-password" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Set temporary password</button>
+                    </form>
+                </section>
+
+                <section class="admin-password-reset-card" aria-labelledby="changePasswordHeading">
+                    <div class="admin-password-reset-heading">
+                        <div>
+                            <span class="admin-eyebrow">ADMIN SECURITY</span>
+                            <h2 id="changePasswordHeading">Change your admin password</h2>
+                            <p>Changing your password keeps this session active and signs out other sessions.</p>
+                        </div>
+                    </div>
+                    <form id="adminChangePasswordForm" class="admin-password-reset-form" novalidate>
+                        <div class="form-group">
+                            <label for="currentAdminPassword">Current password</label>
+                            <input type="password" id="currentAdminPassword" class="form-control" autocomplete="current-password" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="newAdminPassword">New password</label>
+                            <input type="password" id="newAdminPassword" class="form-control" minlength="8" maxlength="256" autocomplete="new-password" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Change password</button>
+                    </form>
+                </section>
             </main>
             <footer class="admin-footer">Smart Campus Complaint Management <span>•</span> Local campus operations</footer>
         </div>
@@ -147,7 +189,7 @@
 
     <script src="js/api.js?v=2"></script>
     <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
-    <script src="js/notifications.js?v=6"></script>
-    <script src="js/admin.js?v=11"></script>
+    <script src="js/notifications.js?v=7"></script>
+    <script src="js/admin.js?v=12"></script>
 </body>
 </html>

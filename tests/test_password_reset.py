@@ -1,143 +1,171 @@
 import hashlib
-import os
+import re
 import unittest
 from unittest.mock import patch
-from urllib.parse import parse_qs, urlsplit
 
 from app import app, STORE
-from domain import verify_password
-
-
-MAIL_SETTINGS = {
-    "SCMS_PUBLIC_URL": "https://campus.example.org",
-    "SCMS_SMTP_HOST": "smtp.example.org",
-    "SCMS_SMTP_PORT": "587",
-    "SCMS_SMTP_USERNAME": "mailer@example.org",
-    "SCMS_SMTP_PASSWORD": "smtp-secret",
-}
+from domain import hash_password, verify_password
 
 
 class PasswordResetRouteTests(unittest.TestCase):
     def setUp(self):
         self.client = app.test_client()
 
-    def test_reset_page_is_served(self):
-        response = self.client.get("/reset-password.html")
-
-        self.assertEqual(200, response.status_code)
-        self.assertEqual("no-store", response.headers["Cache-Control"])
-        self.assertEqual("no-referrer", response.headers["Referrer-Policy"])
-        self.assertIn(b'id="passwordResetConfirmForm"', response.data)
-
-    def test_request_sends_one_time_link_for_requested_portal(self):
-        user = {
-            "id": 7,
-            "email": "student@example.org",
-            "full_name": "Campus Student",
-        }
+    def test_student_request_notifies_admins_without_email_or_reset_token(self):
         with (
-            patch.dict(os.environ, MAIL_SETTINGS, clear=False),
-            patch.object(STORE, "find_password_reset_user", return_value=user),
-            patch.object(STORE, "save_password_reset_token", return_value=True) as save_token,
-            patch("app._send_password_reset_email") as send_email,
+            patch.object(STORE, "create_student_password_reset_request", return_value=[10, 11]) as create_request,
+            patch("app._notify_users") as notify_users,
         ):
             response = self.client.post(
                 "/api/password-reset/request",
-                json={"email": user["email"], "portal": "student"},
+                json={"identifier": "BCA2024001"},
             )
 
         self.assertEqual(202, response.status_code)
         self.assertEqual("success", response.json["status"])
-        self.assertEqual(1, send_email.call_count)
-        token_hash = save_token.call_args.args[1]
-        self.assertEqual(64, len(token_hash))
-        link = send_email.call_args.args[3]
-        query = parse_qs(urlsplit(link).query)
-        self.assertEqual(["student"], query["portal"])
-        self.assertEqual(43, len(query["token"][0]))
-        self.assertEqual(
-            hashlib.sha256(query["token"][0].encode("utf-8")).hexdigest(),
-            token_hash,
-        )
+        self.assertIn("administrator has been notified", response.json["message"])
+        args = create_request.call_args.args
+        self.assertEqual("BCA2024001", args[0])
+        self.assertRegex(args[1], re.compile(r"^[0-9a-f]{32}$"))
+        self.assertEqual([10, 11], notify_users.call_args.args[0])
 
-    def test_unknown_account_gets_same_generic_response_without_sending_email(self):
+    def test_unknown_student_receives_generic_response(self):
         with (
-            patch.dict(os.environ, MAIL_SETTINGS, clear=False),
-            patch.object(STORE, "find_password_reset_user", return_value=None),
-            patch("app._send_password_reset_email") as send_email,
+            patch.object(STORE, "create_student_password_reset_request", return_value=[]),
+            patch("app._notify_users") as notify_users,
         ):
             response = self.client.post(
                 "/api/password-reset/request",
-                json={"email": "unknown@example.org", "portal": "admin"},
+                json={"identifier": "unknown@example.org"},
             )
 
         self.assertEqual(202, response.status_code)
-        self.assertIn("If an account matches", response.json["message"])
-        send_email.assert_not_called()
+        self.assertIn("If a student account matches", response.json["message"])
+        notify_users.assert_not_called()
 
-    def test_request_cooldown_does_not_send_another_email(self):
-        user = {"id": 7, "email": "student@example.org", "full_name": "Campus Student"}
-        with (
-            patch.dict(os.environ, MAIL_SETTINGS, clear=False),
-            patch.object(STORE, "find_password_reset_user", return_value=user),
-            patch.object(STORE, "save_password_reset_token", return_value=False),
-            patch("app._send_password_reset_email") as send_email,
-        ):
+    def test_student_request_rejects_empty_identifier(self):
+        with patch.object(STORE, "create_student_password_reset_request") as create_request:
             response = self.client.post(
                 "/api/password-reset/request",
-                json={"email": user["email"], "portal": "student"},
+                json={"identifier": ""},
             )
 
-        self.assertEqual(202, response.status_code)
-        self.assertIn("If an account matches", response.json["message"])
-        send_email.assert_not_called()
+        self.assertEqual(400, response.status_code)
+        create_request.assert_not_called()
 
-    def test_delivery_failure_invalidates_issued_token(self):
-        user = {"id": 7, "email": "student@example.org", "full_name": "Campus Student"}
-        with (
-            patch.dict(os.environ, MAIL_SETTINGS, clear=False),
-            patch.object(STORE, "find_password_reset_user", return_value=user),
-            patch.object(STORE, "save_password_reset_token", return_value=True),
-            patch.object(STORE, "delete_password_reset_token") as delete_token,
-            patch("app._send_password_reset_email", side_effect=OSError("SMTP unavailable")),
-        ):
+    def test_request_reports_missing_admin_without_claiming_notice_was_sent(self):
+        with patch.object(STORE, "create_student_password_reset_request", return_value=None):
             response = self.client.post(
                 "/api/password-reset/request",
-                json={"email": user["email"], "portal": "student"},
+                json={"identifier": "BCA2024001"},
             )
 
         self.assertEqual(503, response.status_code)
-        delete_token.assert_called_once()
+        self.assertIn("No administrator", response.json["message"])
 
-    def test_confirm_updates_password_hash_and_requires_matching_portal(self):
-        with patch.object(STORE, "reset_password", return_value=True) as reset_password:
+    def test_admin_dashboard_has_password_reset_controls(self):
+        response = self.client.get("/admin-dashboard.html")
+
+        self.assertEqual(200, response.status_code)
+        self.assertIn(b'id="adminStudentPasswordResetForm"', response.data)
+        self.assertIn(b'id="adminChangePasswordForm"', response.data)
+        self.assertIn(b'id="password-reset"', response.data)
+
+    def test_only_admin_can_reset_student_password(self):
+        with (
+            patch("app._current_user", return_value={"role": "student"}),
+            patch.object(STORE, "admin_reset_student_password") as reset_password,
+        ):
             response = self.client.post(
-                "/api/password-reset/confirm",
+                "/api/admin/reset-student-password",
                 json={
-                    "token": "one-time-token",
-                    "portal": "admin",
-                    "password": "a new secure password",
+                    "identifier": "BCA2024001",
+                    "password": "temporary password",
+                },
+            )
+
+        self.assertEqual(403, response.status_code)
+        reset_password.assert_not_called()
+
+    def test_student_password_reset_requires_a_login_session(self):
+        response = self.client.post(
+            "/api/admin/reset-student-password",
+            json={
+                "identifier": "BCA2024001",
+                "password": "temporary password",
+            },
+        )
+
+        self.assertEqual(401, response.status_code)
+
+    def test_admin_reset_hashes_password_before_persisting(self):
+        with (
+            patch("app._current_user", return_value={"role": "admin"}),
+            patch.object(STORE, "admin_reset_student_password", return_value={"id": 7}) as reset_password,
+        ):
+            response = self.client.post(
+                "/api/admin/reset-student-password",
+                json={
+                    "identifier": "BCA2024001",
+                    "password": "temporary password",
                 },
             )
 
         self.assertEqual(200, response.status_code)
-        args = reset_password.call_args.args
-        self.assertEqual(
-            hashlib.sha256(b"one-time-token").hexdigest(),
-            args[0],
-        )
-        self.assertTrue(verify_password("a new secure password", args[1]))
-        self.assertEqual("admin", args[3])
+        self.assertEqual("BCA2024001", reset_password.call_args.args[0])
+        self.assertTrue(verify_password("temporary password", reset_password.call_args.args[1]))
+        self.assertIn("verified channel", response.json["message"])
 
-    def test_confirm_rejects_short_password(self):
-        with patch.object(STORE, "reset_password") as reset_password:
+    def test_admin_reset_rejects_short_password(self):
+        with (
+            patch("app._current_user", return_value={"role": "admin"}),
+            patch.object(STORE, "admin_reset_student_password") as reset_password,
+        ):
             response = self.client.post(
-                "/api/password-reset/confirm",
-                json={"token": "one-time-token", "portal": "student", "password": "short"},
+                "/api/admin/reset-student-password",
+                json={"identifier": "BCA2024001", "password": "short"},
             )
 
         self.assertEqual(400, response.status_code)
         reset_password.assert_not_called()
+
+    def test_signed_in_user_can_change_password_and_keep_current_session(self):
+        current_hash = hash_password("current admin password")
+        self.client.set_cookie("scms_session", "active-session")
+        with (
+            patch("app._current_user", return_value={"id": 4, "password_hash": current_hash}),
+            patch.object(STORE, "change_password") as change_password,
+        ):
+            response = self.client.post(
+                "/api/change-password",
+                json={
+                    "current_password": "current admin password",
+                    "new_password": "new secure password",
+                },
+            )
+
+        self.assertEqual(200, response.status_code)
+        self.assertTrue(verify_password("new secure password", change_password.call_args.args[1]))
+        self.assertEqual(
+            hashlib.sha256(b"active-session").hexdigest(),
+            change_password.call_args.args[2],
+        )
+
+    def test_wrong_current_password_does_not_change_password(self):
+        with (
+            patch("app._current_user", return_value={"id": 4, "password_hash": hash_password("current password")}),
+            patch.object(STORE, "change_password") as change_password,
+        ):
+            response = self.client.post(
+                "/api/change-password",
+                json={
+                    "current_password": "wrong password",
+                    "new_password": "new secure password",
+                },
+            )
+
+        self.assertEqual(401, response.status_code)
+        change_password.assert_not_called()
 
 
 if __name__ == "__main__":

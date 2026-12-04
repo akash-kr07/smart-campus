@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Student Login - Smart Campus Portal</title>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body class="student-login-page" data-login-portal="student">
     <nav class="navbar student-auth-navbar">
@@ -61,13 +61,13 @@
                 <button type="submit" class="btn btn-primary btn-block student-auth-submit">Sign in to student portal <span aria-hidden="true">→</span></button>
             </form>
             <button type="button" id="showPasswordReset" class="password-reset-link">Forgot password?</button>
-            <form id="passwordResetRequestForm" class="hidden password-reset-request" data-reset-portal="student">
-                <p class="scms-sub">Enter the email address linked to your student account.</p>
+            <form id="passwordResetRequestForm" class="hidden password-reset-request">
+                <p class="scms-sub">The administrator will review your request and help you reset your password.</p>
                 <div class="form-group">
-                    <label for="passwordResetEmail">Email Address</label>
-                    <input type="email" id="passwordResetEmail" class="form-control" autocomplete="email" required>
+                    <label for="passwordResetIdentifier">Registered email or enrollment ID</label>
+                    <input type="text" id="passwordResetIdentifier" class="form-control" autocomplete="username" required>
                 </div>
-                <button type="submit" class="btn btn-primary btn-block student-auth-submit">Email reset link</button>
+                <button type="submit" class="btn btn-primary btn-block student-auth-submit">Notify administrator</button>
                 <button type="button" id="hidePasswordReset" class="password-reset-link">Back to sign in</button>
             </form>
 
@@ -99,7 +99,7 @@
     </main>
 
     <script src="js/api.js?v=2"></script>
-    <script src="js/password-reset.js?v=1"></script>
-    <script src="js/student-auth.js?v=2"></script>
+    <script src="js/password-reset.js?v=2"></script>
+    <script src="js/student-auth.js?v=3"></script>
 </body>
 </html>

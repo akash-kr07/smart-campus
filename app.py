@@ -2,13 +2,9 @@ import hashlib
 import os
 import re
 import secrets
-import smtplib
-import ssl
 import uuid
 from datetime import datetime, timedelta, timezone
-from email.message import EmailMessage
 from pathlib import Path
-from urllib.parse import urlencode, urlsplit
 
 from flask import Flask, jsonify, request, send_from_directory
 from flask_socketio import SocketIO, join_room
@@ -33,8 +29,7 @@ MAX_REQUEST_SIZE = 6 * 1024 * 1024
 MAX_PHOTO_SIZE = 5 * 1024 * 1024
 SESSION_COOKIE = "scms_session"
 SESSION_DURATION = timedelta(days=30)
-PASSWORD_RESET_DURATION = timedelta(minutes=15)
-PASSWORD_RESET_COOLDOWN = timedelta(minutes=1)
+PASSWORD_RESET_REQUEST_COOLDOWN = timedelta(minutes=10)
 PROTECTED_PATHS = {
     "app.py",
     "domain.py",
@@ -71,77 +66,6 @@ class APIError(Exception):
 
 def _session_hash(token):
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
-
-
-def _password_reset_mail_settings():
-    host = os.environ.get("SCMS_SMTP_HOST", "").strip()
-    username = os.environ.get("SCMS_SMTP_USERNAME", "").strip()
-    password = os.environ.get("SCMS_SMTP_PASSWORD", "")
-    public_url = os.environ.get("SCMS_PUBLIC_URL", "").strip().rstrip("/")
-    if not all((host, username, password, public_url)):
-        raise APIError(
-            503,
-            "Password reset email is not configured. Please contact the campus administrator.",
-        )
-    try:
-        port = int(os.environ.get("SCMS_SMTP_PORT", "587"))
-    except ValueError as exc:
-        raise APIError(503, "Password reset email is not configured correctly.") from exc
-    try:
-        parsed_url = urlsplit(public_url)
-        parsed_url.port
-    except ValueError as exc:
-        raise APIError(503, "Password reset email is not configured correctly.") from exc
-    if (
-        not 1 <= port <= 65535
-        or parsed_url.scheme not in {"http", "https"}
-        or not parsed_url.netloc
-        or parsed_url.path not in {"", "/"}
-        or parsed_url.username
-        or parsed_url.password
-        or parsed_url.query
-        or parsed_url.fragment
-        or (
-            parsed_url.scheme != "https"
-            and parsed_url.hostname not in {"localhost", "127.0.0.1"}
-        )
-    ):
-        raise APIError(503, "Password reset email is not configured correctly.")
-    return {
-        "host": host,
-        "port": port,
-        "username": username,
-        "password": password,
-        "sender": os.environ.get("SCMS_MAIL_FROM", "").strip() or username,
-        "public_url": public_url,
-    }
-
-
-def _send_password_reset_email(settings, recipient, full_name, reset_link):
-    message = EmailMessage()
-    message["Subject"] = "Reset your Smart Campus password"
-    message["From"] = settings["sender"]
-    message["To"] = recipient
-    message.set_content(
-        "Hello %s,\n\n"
-        "Use this link to set a new password for your Smart Campus account:\n%s\n\n"
-        "This link expires in 15 minutes and can only be used once. "
-        "If you did not request a reset, you can ignore this email.\n"
-        % (full_name, reset_link)
-    )
-    if settings["port"] == 465:
-        with smtplib.SMTP_SSL(
-            settings["host"], settings["port"], timeout=15, context=ssl.create_default_context()
-        ) as server:
-            server.login(settings["username"], settings["password"])
-            server.send_message(message)
-    else:
-        with smtplib.SMTP(settings["host"], settings["port"], timeout=15) as server:
-            server.ehlo()
-            server.starttls(context=ssl.create_default_context())
-            server.ehlo()
-            server.login(settings["username"], settings["password"])
-            server.send_message(message)
 
 
 def _json(payload, status=200, headers=None):
@@ -370,74 +294,74 @@ def login():
 @app.route("/api/password-reset/request", methods=["POST"])
 def request_password_reset():
     payload = _payload()
-    email = str(payload.get("email", "")).strip().lower()
-    portal = str(payload.get("portal", "")).strip().lower()
-    if (
-        not email
-        or len(email) > 254
-        or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email)
-        or portal not in {"admin", "student"}
-    ):
-        raise APIError(400, "Enter a valid email address and account type.")
-
-    mail_settings = _password_reset_mail_settings()
-    user = STORE.find_password_reset_user(email, portal)
-    generic_response = {
-        "status": "success",
-        "message": "If an account matches that email, a password reset link will be sent.",
-    }
-    if not user:
-        return _json(generic_response, 202)
+    identifier = str(payload.get("identifier", "")).strip()
+    if not identifier or len(identifier) > 254:
+        raise APIError(400, "Enter your registered email or enrollment ID.")
 
     now = datetime.now(timezone.utc)
-    token = secrets.token_urlsafe(32)
-    token_hash = _session_hash(token)
     created_at = now.isoformat(timespec="seconds")
-    expires_at = (now + PASSWORD_RESET_DURATION).isoformat(timespec="seconds")
-    cooldown_since = (now - PASSWORD_RESET_COOLDOWN).isoformat(timespec="seconds")
-    if not STORE.save_password_reset_token(
-        user["id"], token_hash, created_at, expires_at, cooldown_since
-    ):
-        return _json(generic_response, 202)
-
-    query = urlencode({"token": token, "portal": portal})
-    reset_link = "%s/reset-password.html?%s" % (
-        mail_settings["public_url"],
-        query,
+    cooldown_since = (now - PASSWORD_RESET_REQUEST_COOLDOWN).isoformat(timespec="seconds")
+    admin_ids = STORE.create_student_password_reset_request(
+        identifier,
+        uuid.uuid4().hex,
+        created_at,
+        cooldown_since,
     )
-    try:
-        _send_password_reset_email(
-            mail_settings, user["email"], user["full_name"], reset_link
-        )
-    except (OSError, smtplib.SMTPException, ValueError) as exc:
-        STORE.delete_password_reset_token(user["id"], token_hash)
-        app.logger.exception("Password reset email delivery failed", exc_info=exc)
-        raise APIError(
-            503, "Could not send the reset email. Please try again later."
-        ) from exc
+    if admin_ids is None:
+        raise APIError(503, "No administrator is available to receive reset requests.")
+    if admin_ids:
+        _notify_users(admin_ids)
+    generic_response = {
+        "status": "success",
+        "message": (
+            "If a student account matches that ID, the campus administrator has been notified."
+        ),
+    }
     return _json(generic_response, 202)
 
 
-@app.route("/api/password-reset/confirm", methods=["POST"])
-def confirm_password_reset():
+@app.route("/api/admin/reset-student-password", methods=["POST"])
+def reset_student_password():
+    admin = _current_user()
+    if admin["role"].lower() != "admin":
+        raise APIError(403, "Only an administrator can reset student passwords.")
     payload = _payload()
-    token = str(payload.get("token", "")).strip()
+    identifier = str(payload.get("identifier", "")).strip()
     password = str(payload.get("password", ""))
-    portal = str(payload.get("portal", "")).strip().lower()
-    if not token or len(token) > 200 or portal not in {"admin", "student"}:
-        raise APIError(400, "This password reset link is invalid or expired.")
+    if not identifier or len(identifier) > 254:
+        raise APIError(400, "Enter the student's registered email or enrollment ID.")
     if len(password) < 8 or len(password) > 256:
         raise APIError(400, "Password must be between 8 and 256 characters.")
-    if not STORE.reset_password(
-        _session_hash(token),
-        hash_password(password),
-        datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        portal,
-    ):
-        raise APIError(400, "This password reset link is invalid or expired.")
-    return _json(
-        {"status": "success", "message": "Password updated. You can now sign in."}
+    student = STORE.admin_reset_student_password(identifier, hash_password(password))
+    if not student:
+        raise APIError(404, "No unique student account was found with that ID.")
+    return _json({
+        "status": "success",
+        "message": (
+            "Student password reset. Share the temporary password with the student "
+            "through a verified channel."
+        ),
+    })
+
+
+@app.route("/api/change-password", methods=["POST"])
+def change_password():
+    user = _current_user()
+    payload = _payload()
+    current_password = str(payload.get("current_password", ""))
+    new_password = str(payload.get("new_password", ""))
+    if not current_password:
+        raise APIError(400, "Enter your current password.")
+    if len(new_password) < 8 or len(new_password) > 256:
+        raise APIError(400, "New password must be between 8 and 256 characters.")
+    if not verify_password(current_password, user.get("password_hash", "")):
+        raise APIError(401, "Current password is incorrect.")
+    STORE.change_password(
+        user["id"],
+        hash_password(new_password),
+        _session_hash(request.cookies.get(SESSION_COOKIE, "")),
     )
+    return _json({"status": "success", "message": "Your password has been updated."})
 
 
 @app.route("/api/logout", methods=["POST"])
@@ -705,11 +629,7 @@ def serve_project_file(relative_path):
         or Path(relative_path).name in PROTECTED_PATHS
     ):
         raise APIError(404, "Page not found.")
-    response = send_from_directory(str(ROOT), relative_path, conditional=True)
-    if relative_path == "reset-password.html":
-        response.headers["Cache-Control"] = "no-store"
-        response.headers["Referrer-Policy"] = "no-referrer"
-    return response
+    return send_from_directory(str(ROOT), relative_path, conditional=True)
 
 
 if __name__ == "__main__":

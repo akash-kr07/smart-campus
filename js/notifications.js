@@ -43,9 +43,12 @@ document.addEventListener("DOMContentLoaded", function () {
         notificationsList.innerHTML = notifications.map(function (notification) {
             var isRead = Boolean(notification.is_read);
             var complaintId = Number(notification.complaint_id);
-            var href = Number.isInteger(complaintId) && complaintId > 0
-                ? dashboardPath + "#complaint-" + complaintId
-                : dashboardPath;
+            var href = dashboardPath;
+            if (Number.isInteger(complaintId) && complaintId > 0) {
+                href = dashboardPath + "#complaint-" + complaintId;
+            } else if (role === "admin" && notification.event_type === "password_reset_request") {
+                href = "admin-dashboard.html#password-reset";
+            }
             var timestamp = relativeTime(notification.created_at);
             var timeHtml = timestamp
                 ? '<time datetime="' + escapeHtml(notification.created_at) + '">' + timestamp + "</time>"

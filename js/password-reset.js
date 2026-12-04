@@ -26,7 +26,7 @@ document.addEventListener("DOMContentLoaded", () => {
         requestForm.classList.remove("hidden");
         showButton.classList.add("hidden");
         alertBox.classList.add("hidden");
-        document.getElementById("passwordResetEmail").focus();
+        document.getElementById("passwordResetIdentifier").focus();
     });
 
     hideButton.addEventListener("click", () => {
@@ -37,6 +37,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const registerButton = document.getElementById("tabRegisterBtn");
     if (registerButton) {
         registerButton.addEventListener("click", closeResetForm);
+    }
+    const loginButton = document.getElementById("tabLoginBtn");
+    if (loginButton) {
+        loginButton.addEventListener("click", closeResetForm);
     }
 
     requestForm.addEventListener("submit", async (event) => {
@@ -51,8 +55,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    email: document.getElementById("passwordResetEmail").value.trim(),
-                    portal: requestForm.dataset.resetPortal
+                    identifier: document.getElementById("passwordResetIdentifier").value.trim()
                 }),
                 credentials: "include"
             });

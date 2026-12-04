@@ -281,19 +281,6 @@ class MySQLStore:
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
             """,
             """
-            CREATE TABLE IF NOT EXISTS password_reset_tokens (
-                user_id BIGINT UNSIGNED NOT NULL,
-                token_hash CHAR(64) CHARACTER SET ascii NOT NULL,
-                created_at VARCHAR(40) NOT NULL,
-                expires_at VARCHAR(40) NOT NULL,
-                used_at VARCHAR(40) NULL,
-                PRIMARY KEY (user_id),
-                UNIQUE KEY password_reset_token_hash_unique (token_hash),
-                CONSTRAINT password_reset_user_fk FOREIGN KEY (user_id)
-                    REFERENCES users(id) ON DELETE CASCADE
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-            """,
-            """
             CREATE TABLE IF NOT EXISTS schema_migrations (
                 migration_key VARCHAR(100) NOT NULL,
                 applied_at VARCHAR(40) NOT NULL,
@@ -401,17 +388,6 @@ class MySQLStore:
                 )
                 """,
                 "CREATE INDEX IF NOT EXISTS session_tokens_user_idx ON session_tokens(user_id)",
-                """
-                CREATE TABLE IF NOT EXISTS password_reset_tokens (
-                    user_id BIGINT PRIMARY KEY,
-                    token_hash CHAR(64) NOT NULL UNIQUE,
-                    created_at VARCHAR(40) NOT NULL,
-                    expires_at VARCHAR(40) NOT NULL,
-                    used_at VARCHAR(40),
-                    CONSTRAINT password_reset_user_fk
-                        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-                )
-                """,
                 """
                 CREATE TABLE IF NOT EXISTS schema_migrations (
                     migration_key VARCHAR(100) PRIMARY KEY,
@@ -706,95 +682,98 @@ class MySQLStore:
             )
             return self._user_dict(row)
 
-    def find_password_reset_user(self, email, role):
-        with self._connection() as connection:
-            return self._user_dict(
-                self._fetch_one(
-                    connection,
-                    """
-                    SELECT id, email, full_name FROM users
-                    WHERE LOWER(email) = LOWER(%s) AND role = %s
-                    LIMIT 1
-                    """,
-                    (email, role),
-                )
-            )
-
-    def save_password_reset_token(
-        self, user_id, token_hash, created_at, expires_at, cooldown_since
+    def create_student_password_reset_request(
+        self, identifier, request_id, created_at, cooldown_since
     ):
         with self._connection() as connection:
-            user = self._fetch_one(
-                connection, "SELECT id FROM users WHERE id = %s FOR UPDATE", (user_id,)
-            )
-            if not user:
-                return False
-            existing = self._fetch_one(
-                connection,
-                "SELECT created_at FROM password_reset_tokens WHERE user_id = %s FOR UPDATE",
-                (user_id,),
-            )
-            if existing and existing["created_at"] > cooldown_since:
-                return False
-            if existing:
-                self._execute(
-                    connection,
-                    """
-                    UPDATE password_reset_tokens
-                    SET token_hash = %s, created_at = %s, expires_at = %s, used_at = NULL
-                    WHERE user_id = %s
-                    """,
-                    (token_hash, created_at, expires_at, user_id),
-                )
-            else:
-                self._execute(
-                    connection,
-                    """
-                    INSERT INTO password_reset_tokens
-                        (user_id, token_hash, created_at, expires_at)
-                    VALUES (%s, %s, %s, %s)
-                    """,
-                    (user_id, token_hash, created_at, expires_at),
-                )
-            return True
-
-    def delete_password_reset_token(self, user_id, token_hash):
-        with self._connection() as connection:
-            self._execute(
-                connection,
-                "DELETE FROM password_reset_tokens WHERE user_id = %s AND token_hash = %s",
-                (user_id, token_hash),
-            )
-
-    def reset_password(self, token_hash, password_hash, now, role):
-        with self._connection() as connection:
-            token = self._fetch_one(
+            admin_ids = self._admin_ids(connection)
+            if not admin_ids:
+                return None
+            students = self._fetch_all(
                 connection,
                 """
-                SELECT t.user_id, t.expires_at, t.used_at
-                FROM password_reset_tokens t
-                JOIN users u ON u.id = t.user_id
-                WHERE t.token_hash = %s AND u.role = %s
+                SELECT id, full_name, email, enrollment_no FROM users
+                WHERE LOWER(role) = 'student'
+                    AND (LOWER(email) = LOWER(%s) OR LOWER(enrollment_no) = LOWER(%s))
+                LIMIT 2
                 FOR UPDATE
                 """,
-                (token_hash, role),
+                (identifier, identifier),
             )
-            if not token or token["used_at"] or token["expires_at"] <= now:
-                return False
+            if len(students) != 1:
+                return []
+            student = students[0]
+            event_key_prefix = "password_reset_request:%d:" % student["id"]
+            recent_request = self._fetch_one(
+                connection,
+                """
+                SELECT id FROM notifications
+                WHERE event_type = 'password_reset_request'
+                    AND event_key LIKE %s AND created_at >= %s
+                LIMIT 1
+                """,
+                (event_key_prefix + "%", cooldown_since),
+            )
+            if recent_request:
+                return []
+            self._create_notifications(
+                connection,
+                admin_ids,
+                None,
+                event_key_prefix + request_id,
+                "password_reset_request",
+                "Student password reset requested",
+                "Verify the student's identity before resetting their password: "
+                "%s (%s; enrollment %s)."
+                % (
+                    student["full_name"],
+                    student["email"],
+                    student["enrollment_no"] or "not provided",
+                ),
+                created_at,
+            )
+            return admin_ids
+
+    def admin_reset_student_password(self, identifier, password_hash):
+        with self._connection() as connection:
+            students = self._fetch_all(
+                connection,
+                """
+                SELECT id FROM users
+                WHERE LOWER(role) = 'student'
+                    AND (LOWER(email) = LOWER(%s) OR LOWER(enrollment_no) = LOWER(%s))
+                LIMIT 2
+                FOR UPDATE
+                """,
+                (identifier, identifier),
+            )
+            if len(students) != 1:
+                return None
+            student = students[0]
             self._execute(
                 connection,
                 "UPDATE users SET password_hash = %s WHERE id = %s",
-                (password_hash, token["user_id"]),
+                (password_hash, student["id"]),
             )
             self._execute(
                 connection,
-                "UPDATE password_reset_tokens SET used_at = %s WHERE user_id = %s",
-                (now, token["user_id"]),
+                "DELETE FROM session_tokens WHERE user_id = %s",
+                (student["id"],),
+            )
+            return dict(student)
+
+    def change_password(self, user_id, password_hash, keep_session_hash):
+        with self._connection() as connection:
+            self._execute(
+                connection,
+                "UPDATE users SET password_hash = %s WHERE id = %s",
+                (password_hash, user_id),
             )
             self._execute(
-                connection, "DELETE FROM session_tokens WHERE user_id = %s", (token["user_id"],)
+                connection,
+                "DELETE FROM session_tokens WHERE user_id = %s AND token_hash <> %s",
+                (user_id, keep_session_hash),
             )
-            return True
 
     def create_user(self, user):
         with self._connection() as connection:

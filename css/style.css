@@ -1246,20 +1246,6 @@ th {
     margin-top: 16px;
 }
 
-.password-reset-page {
-    min-height: 100vh;
-    background: #f4f7fc;
-}
-
-.password-reset-main {
-    width: min(460px, calc(100% - 32px));
-    margin: 8vh auto;
-}
-
-.password-reset-main .password-reset-link {
-    margin-top: 18px;
-}
-
 .student-auth-page .alert,
 .student-login-page .alert {
     padding: 10px 12px;
@@ -4618,5 +4604,52 @@ textarea:focus-visible {
         height: 290px;
         margin: 0 10px 10px;
         padding: 10px 7px 5px;
+    }
+}
+
+.admin-password-reset-card {
+    margin-top: 24px;
+    padding: 24px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: var(--shadow);
+}
+
+.admin-password-reset-heading h2 {
+    margin: 6px 0;
+    color: var(--text-dark);
+    font-size: 1.15rem;
+}
+
+.admin-password-reset-heading p {
+    max-width: 720px;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.admin-password-reset-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 12px 18px;
+    margin-top: 18px;
+}
+
+.admin-password-reset-form .form-group {
+    margin-bottom: 0;
+}
+
+.admin-password-reset-form .btn {
+    min-height: 44px;
+}
+
+@media (max-width: 620px) {
+    .admin-password-reset-card {
+        padding: 19px;
+    }
+
+    .admin-password-reset-form {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
