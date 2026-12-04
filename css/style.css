@@ -1224,6 +1224,42 @@ th {
     font-size: 0.6rem;
 }
 
+.password-reset-link {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #3156b8;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.password-reset-link:hover {
+    text-decoration: underline;
+}
+
+.password-reset-request {
+    margin-top: 16px;
+}
+
+.password-reset-page {
+    min-height: 100vh;
+    background: #f4f7fc;
+}
+
+.password-reset-main {
+    width: min(460px, calc(100% - 32px));
+    margin: 8vh auto;
+}
+
+.password-reset-main .password-reset-link {
+    margin-top: 18px;
+}
+
 .student-auth-page .alert,
 .student-login-page .alert {
     padding: 10px 12px;

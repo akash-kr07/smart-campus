@@ -19,6 +19,16 @@ services:
         value: akash123
       - key: SCMS_INITIAL_ADMIN_PASSWORD
         value: "Akash@12345Ak"
+      - key: SCMS_PUBLIC_URL
+        sync: false
+      - key: SCMS_SMTP_HOST
+        sync: false
+      - key: SCMS_SMTP_PORT
+        value: "587"
+      - key: SCMS_SMTP_USERNAME
+        sync: false
+      - key: SCMS_SMTP_PASSWORD
+        sync: false
 
 databases:
   - name: smart-campus-db

@@ -4,6 +4,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const loginForm = document.getElementById("loginForm");
     const registerForm = document.getElementById("registerForm");
     const alertBox = document.getElementById("studentAlertBox");
+    const resetTrigger = document.getElementById("showPasswordReset");
 
     function showMessage(message, isSuccess = false) {
         alertBox.textContent = message;
@@ -24,6 +25,7 @@ document.addEventListener("DOMContentLoaded", () => {
         tabRegisterBtn.setAttribute("aria-pressed", "false");
         loginForm.classList.remove("hidden");
         registerForm.classList.add("hidden");
+        resetTrigger.classList.remove("hidden");
     }
 
     function openRegister() {
@@ -34,6 +36,7 @@ document.addEventListener("DOMContentLoaded", () => {
         tabLoginBtn.setAttribute("aria-pressed", "false");
         registerForm.classList.remove("hidden");
         loginForm.classList.add("hidden");
+        resetTrigger.classList.add("hidden");
     }
 
     tabLoginBtn.addEventListener("click", openLogin);
