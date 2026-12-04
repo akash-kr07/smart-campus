@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: campus-pro
+    name: campuspro
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
