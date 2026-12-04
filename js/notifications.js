@@ -53,16 +53,32 @@ document.addEventListener("DOMContentLoaded", function () {
             var timeHtml = timestamp
                 ? '<time datetime="' + escapeHtml(notification.created_at) + '">' + timestamp + "</time>"
                 : "";
+            var whatsappLink = "";
+            if (role === "admin" && notification.event_type === "password_reset_request") {
+                var mobileMatch = String(notification.message || "").match(
+                    /WhatsApp number provided:\s*(\+[0-9][0-9\s().-]*)/
+                );
+                if (mobileMatch) {
+                    var mobileDigits = mobileMatch[1].replace(/\D/g, "");
+                    if (mobileDigits.length >= 11 && mobileDigits.length <= 15) {
+                        var message = "We received your student portal password reset request. Please contact campus administration to verify your identity and receive a temporary password.";
+                        whatsappLink = '<a class="notification-whatsapp-link" href="https://wa.me/' +
+                            mobileDigits + '?text=' + encodeURIComponent(message) +
+                            '" target="_blank" rel="noopener noreferrer">Open WhatsApp</a>';
+                    }
+                }
+            }
             return '<article class="notification-item ' + (isRead ? "read" : "unread") + '">' +
                 '<a class="notification-link" href="' + href + '">' +
                 "<strong>" + escapeHtml(notification.title) + "</strong>" +
                 "<p>" + escapeHtml(notification.message) + "</p>" +
                 timeHtml +
                 "</a>" +
+                '<div class="notification-actions">' + whatsappLink +
                 '<button type="button" class="notification-state-toggle" data-notification-id="' +
                 escapeHtml(notification.id) + '" data-read="' + isRead + '">' +
                 (isRead ? "Mark unread" : "Mark as read") +
-                "</button></article>";
+                "</button></div></article>";
         }).join("");
     }
 

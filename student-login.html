@@ -62,10 +62,14 @@
             </form>
             <button type="button" id="showPasswordReset" class="password-reset-link">Forgot password?</button>
             <form id="passwordResetRequestForm" class="hidden password-reset-request">
-                <p class="scms-sub">The administrator will review your request and help you reset your password.</p>
+                <p class="scms-sub">The administrator will review your request and use this number to contact you about your reset.</p>
                 <div class="form-group">
                     <label for="passwordResetIdentifier">Registered email or enrollment ID</label>
                     <input type="text" id="passwordResetIdentifier" class="form-control" autocomplete="username" required>
+                </div>
+                <div class="form-group">
+                    <label for="passwordResetMobile">WhatsApp number (include country code)</label>
+                    <input type="tel" id="passwordResetMobile" class="form-control" autocomplete="tel" maxlength="24" placeholder="e.g. +91 98765 43210" required>
                 </div>
                 <button type="submit" class="btn btn-primary btn-block student-auth-submit">Notify administrator</button>
                 <button type="button" id="hidePasswordReset" class="password-reset-link">Back to sign in</button>
@@ -99,7 +103,7 @@
     </main>
 
     <script src="js/api.js?v=2"></script>
-    <script src="js/password-reset.js?v=2"></script>
+    <script src="js/password-reset.js?v=3"></script>
     <script src="js/student-auth.js?v=3"></script>
 </body>
 </html>

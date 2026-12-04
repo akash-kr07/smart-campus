@@ -297,12 +297,21 @@ def request_password_reset():
     identifier = str(payload.get("identifier", "")).strip()
     if not identifier or len(identifier) > 254:
         raise APIError(400, "Enter your registered email or enrollment ID.")
+    mobile_number = str(payload.get("mobile_number", "")).strip()
+    mobile_digits = re.sub(r"\D", "", mobile_number)
+    if (
+        len(mobile_number) > 24
+        or not re.fullmatch(r"\+[1-9][0-9\s().-]*", mobile_number)
+        or not 11 <= len(mobile_digits) <= 15
+    ):
+        raise APIError(400, "Enter a valid WhatsApp number with country code (11 to 15 digits).")
 
     now = datetime.now(timezone.utc)
     created_at = now.isoformat(timespec="seconds")
     cooldown_since = (now - PASSWORD_RESET_REQUEST_COOLDOWN).isoformat(timespec="seconds")
     admin_ids = STORE.create_student_password_reset_request(
         identifier,
+        mobile_number,
         uuid.uuid4().hex,
         created_at,
         cooldown_since,

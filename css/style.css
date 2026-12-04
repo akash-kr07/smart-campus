@@ -248,6 +248,29 @@ body {
     white-space: nowrap;
 }
 
+.notification-actions {
+    display: flex;
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.notification-whatsapp-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 8px;
+    border: 1px solid #cfe7d6;
+    border-radius: 6px;
+    background: #eff8f1;
+    color: #176b36;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
 /* Buttons */
 .btn {
     padding: 10px 18px;

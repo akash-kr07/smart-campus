@@ -55,7 +55,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    identifier: document.getElementById("passwordResetIdentifier").value.trim()
+                    identifier: document.getElementById("passwordResetIdentifier").value.trim(),
+                    mobile_number: document.getElementById("passwordResetMobile").value.trim()
                 }),
                 credentials: "include"
             });

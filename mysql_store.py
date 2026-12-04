@@ -683,7 +683,7 @@ class MySQLStore:
             return self._user_dict(row)
 
     def create_student_password_reset_request(
-        self, identifier, request_id, created_at, cooldown_since
+        self, identifier, mobile_number, request_id, created_at, cooldown_since
     ):
         with self._connection() as connection:
             admin_ids = self._admin_ids(connection)
@@ -724,11 +724,12 @@ class MySQLStore:
                 "password_reset_request",
                 "Student password reset requested",
                 "Verify the student's identity before resetting their password: "
-                "%s (%s; enrollment %s)."
+                "%s (%s; enrollment %s). WhatsApp number provided: %s."
                 % (
                     student["full_name"],
                     student["email"],
                     student["enrollment_no"] or "not provided",
+                    mobile_number,
                 ),
                 created_at,
             )
